@@ -30,6 +30,8 @@ x-scheme-handler/claude-cli=claude-code-url-handler.desktop
 x-scheme-handler/t3code=com.t3tools.T3Code.desktop
 x-scheme-handler/antigravity=antigravity.desktop
 x-scheme-handler/ton=org.telegram.desktop.desktop
+x-scheme-handler/notion-agents=notion.desktop
+x-scheme-handler/stremio=stremio-enhanced.desktop
 
 [Added Associations]
 image/jpeg=feh.desktop;viewnior.desktop;
@@ -56,3 +58,4 @@ text/javascript=code.desktop;
 image/gif=feh.desktop;
 x-scheme-handler/t3code=t3code.desktop;
 x-scheme-handler/ton=org.telegram.desktop.desktop;
+x-scheme-handler/stremio=stremio-enhanced.desktop;
