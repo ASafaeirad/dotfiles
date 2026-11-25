@@ -189,11 +189,6 @@ l1() {
   find "$1" -maxdepth 1 -name "*.$EXT" -type f -exec basename {} ".$EXT" \; | xsel -ib
 }
 
-# Other packages
-alias pac='pacman -S'
-alias pacr='pacman -R'
-alias pacls='pacman -Qi'
-
 # npm
 alias npmls='npm ls --depth 0'
 alias npmr='npm remove'
