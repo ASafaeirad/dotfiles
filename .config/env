@@ -86,9 +86,11 @@ export CODEX_HOME="${XDG_CONFIG_HOME}"/codex
 export BUN_INSTALL="$HOME/.local/bin/applications/bun" 
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-# Hybrid GPU (Intel iGPU renders, HDMI-A-1 hangs off the NVIDIA dGPU).
-# Without this, aquamarine's cross-GPU atomic commits fail with
-# "failed to commit: Invalid argument" and the HDMI output stays dark.
+# Hybrid GPU: HDMI-A-1 hangs off the NVIDIA dGPU, eDP-1 off the Intel iGPU.
+# Make NVIDIA primary so it renders HDMI directly; with Intel primary every
+# frame was blitted across GPUs (unsynced, see below) and flickered on motion.
+export AQ_DRM_DEVICES="$HOME/.config/hypr/gpu-nvidia:$HOME/.config/hypr/gpu-intel"
+# Still needed for the cross-GPU path (eDP-1 alone): without it aquamarine's commits fail with "failed to commit: Invalid argument".
 export AQ_MGPU_NO_EXPLICIT=1
 
 # GTK
