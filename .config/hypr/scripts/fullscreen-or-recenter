@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Toggle fullscreen on the active window, then rescue it if the restore landed
+# it off-screen.
+#
+# Hyprland remembers a floating window's pre-fullscreen rect as a *global*
+# coordinate and does not translate it when the monitor layout moves. Long-lived
+# floating windows (flyterm, spawned from autostart.lua) therefore unfullscreen
+# to a stale position: .config/hypr/quickshell/monitors.lua pins eDP-1 at
+# 0x1080 for the docked layout, so an undocked session that places it at 0x0
+# restores the window 1080px below the bottom edge, where it is unreachable.
+#
+# Usage: fullscreen-or-recenter [fullscreen|maximized]
+
+set -euo pipefail
+
+if [[ ${1:-} == "-h" ]]; then
+    cat <<'EOF'
+Usage: fullscreen-or-recenter [mode]
+
+  mode   fullscreen (default) or maximized
+
+Toggles the active window's fullscreen state, then re-centers it if it came
+back mostly outside its monitor.
+EOF
+    exit 0
+fi
+
+mode=${1:-fullscreen}
+
+if [[ $mode != "fullscreen" && $mode != "maximized" ]]; then
+    echo "fullscreen-or-recenter: unknown mode '$mode'" >&2
+    exit 1
+fi
+
+hyprctl dispatch "hl.dsp.window.fullscreen({ mode = '$mode' })" >/dev/null
+
+win=$(hyprctl activewindow -j)
+
+read -r fullscreen floating wx wy ww wh mon_id <<<"$(
+    jq -r '[.fullscreen, .floating, .at[0], .at[1], .size[0], .size[1], .monitor] | @tsv' <<<"$win"
+)"
+
+# Only a floating window that just left fullscreen can land on a stale rect.
+[[ $fullscreen == "0" && $floating == "true" ]] || exit 0
+
+read -r mx my mw mh <<<"$(
+    hyprctl monitors -j |
+        jq -r --argjson id "$mon_id" '.[] | select(.id == $id) | [.x, .y, .width, .height] | @tsv'
+)"
+
+# Re-center when less than half the window overlaps its monitor. A partially
+# dragged-off window stays where the user put it.
+if ! awk -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" \
+    -v mx="$mx" -v my="$my" -v mw="$mw" -v mh="$mh" '
+    BEGIN {
+        ox = (wx + ww < mx + mw ? wx + ww : mx + mw) - (wx > mx ? wx : mx)
+        oy = (wy + wh < my + mh ? wy + wh : my + mh) - (wy > my ? wy : my)
+        if (ox < 0) ox = 0
+        if (oy < 0) oy = 0
+        exit (ox * oy >= 0.5 * ww * wh) ? 0 : 1
+    }'; then
+    hyprctl dispatch "hl.dsp.window.center()" >/dev/null
+fi
