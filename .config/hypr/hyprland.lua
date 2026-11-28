@@ -1,5 +1,3 @@
-hl.monitor({ output = "", mode = "highres", position = "auto", scale = 1 })
-
 hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
@@ -19,4 +17,5 @@ require("animation")
 require("windowrules")
 require("keybinds")
 require("autostart")
+require("monitors")
 pcall(require, "quickshell/overrides")
