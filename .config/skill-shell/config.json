@@ -52,7 +52,7 @@
         },
         "borderless": false,
         "bottom": false,
-        "cornerStyle": 2,
+        "cornerStyle": 0,
         "floatStyleShadow": true,
         "indicators": {
             "notifications": {
@@ -119,7 +119,7 @@
     "light": {
         "night": {
             "automatic": true,
-            "colorTemperature": 5063,
+            "colorTemperature": 4921,
             "from": "19:00",
             "to": "06:30"
         }
@@ -230,8 +230,16 @@
                         "type": "powerProfile"
                     },
                     {
-                        "size": 2,
-                        "type": "audio"
+                        "size": 1,
+                        "type": "gameMode"
+                    },
+                    {
+                        "size": 1,
+                        "type": "mic"
+                    },
+                    {
+                        "size": 1,
+                        "type": "camera"
                     },
                     {
                         "size": 2,
@@ -239,11 +247,11 @@
                     },
                     {
                         "size": 1,
-                        "type": "gameMode"
+                        "type": "audio"
                     },
                     {
                         "size": 1,
-                        "type": "mic"
+                        "type": "notifications"
                     }
                 ]
             },

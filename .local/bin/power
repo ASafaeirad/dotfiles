@@ -12,7 +12,13 @@ MONITOR="eDP-1"
 RESOLUTION="2560x1600"
 POSITION="0x0"
 SCALE="1"
-VRR="1"
+
+# Where the panel's mode is *declared*. A runtime-only refresh change does not survive a
+# Hyprland config reload, and every shell-side override write triggers one, so this script
+# edits the declaration rather than only evaluating it. vrr is deliberately not set here:
+# general.lua (misc.vrr) and this file own it, and forcing it from the power policy is what
+# made VRR flap depending on which ran last.
+MONITORS_LUA="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/quickshell/monitors.lua"
 
 AC_PROFILE="balanced"
 AC_REFRESH="240"
@@ -84,14 +90,43 @@ set_profile() {
   return 0
 }
 
+# The hl.monitor() line declaring $MONITOR, as it currently stands in $MONITORS_LUA.
+monitor_line() {
+  grep -E "^[[:space:]]*hl\.monitor\(.*output[[:space:]]*=[[:space:]]*\"$MONITOR\"" \
+    "$MONITORS_LUA" 2>/dev/null | tail -1
+}
+
+# The refresh rate that line asks for, so a stale declaration can be spotted even when the
+# live mode already matches -- a stale declaration is precisely what the next reload restores.
+declared_refresh() {
+  monitor_line | sed -nE 's/.*mode[[:space:]]*=[[:space:]]*"[0-9]+x[0-9]+@([0-9]+).*/\1/p'
+}
+
 set_refresh() {
-  local want="$1"
+  local want="$1" line
+
+  # Rewrite the declaration first, and do it even when the live mode is already correct:
+  # leaving it stale is what let a config reload silently drop back to the declared rate.
+  # Only the refresh component is touched, so the resolution, position, scale and vrr the
+  # Displays settings app wrote are preserved.
+  if [[ -w "$MONITORS_LUA" ]] && [[ -n "$(monitor_line)" ]]; then
+    if [[ "$(declared_refresh)" != "$want" ]]; then
+      sed -i -E "/output[[:space:]]*=[[:space:]]*\"$MONITOR\"/ s/(mode[[:space:]]*=[[:space:]]*\"[0-9]+x[0-9]+)@[0-9.]+\"/\1@${want}.00\"/" \
+        "$MONITORS_LUA"
+    fi
+    line="$(monitor_line)"
+  else
+    echo "power: no $MONITOR declaration in $MONITORS_LUA; applying ${want}Hz at runtime only" >&2
+    line="hl.monitor({ output = \"$MONITOR\", mode = \"$RESOLUTION@${want}.00\", position = \"$POSITION\", scale = $SCALE })"
+  fi
+
   [[ "$(current_refresh)" == "$want" ]] && return 0
 
   # This config uses Hyprland's Lua parser, which disables `hyprctl keyword`
   # ("keyword can't work with non-legacy parsers. Use eval."). The Lua equivalent is
   # hl.monitor(), matching how .config/hypr/quickshell/monitors.lua declares the output.
-  hyprctl eval "hl.monitor({ output = \"$MONITOR\", mode = \"$RESOLUTION@${want}.00\", position = \"$POSITION\", scale = $SCALE, vrr = $VRR })" >/dev/null 2>&1
+  # Evaluating the declaration itself keeps the runtime state and the file from disagreeing.
+  hyprctl eval "$line" >/dev/null 2>&1
 
   # hyprctl exits 0 even when it refuses the command, so verify the change actually landed
   # rather than trusting the exit code.
