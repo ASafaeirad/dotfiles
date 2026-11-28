@@ -88,8 +88,9 @@
 !.config/pi/
 .config/pi/blobs/
 .config/pi/terminal-sessions/
-.config/pi/auth.json
 .config/pi/sessions/
+.config/pi/auth.json
+.config/pi/mcp-cache.json
 !.config/picom/
 !.config/polybar/
 !.config/ranger/
