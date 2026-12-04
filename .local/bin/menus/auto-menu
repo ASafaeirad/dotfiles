@@ -4,6 +4,19 @@ source "${0:A:h}/_menu"
 AUTOMATION="$HOME/.local/bin/automation"
 LIST=$(find $AUTOMATION/* -exec basename {} \;)
 
+# The selector takes keyboard focus away from the window we want to type into,
+# and Hyprland hands focus to whatever the cursor hovers once it closes. Record
+# the target up front and focus it back before typing.
+TARGET=""
+if command -v hyprctl >/dev/null 2>&1; then
+  TARGET=$(hyprctl activewindow -j 2>/dev/null | awk -F'"' '/"address"/ {print $4; exit}')
+fi
+
 SELECTED=$(print_list "${LIST[@]}" | _dmenu -i -p "Automation")
+[[ -z "$SELECTED" ]] && exit 0
+
+if [[ -n "$TARGET" ]]; then
+  hyprctl dispatch focuswindow "address:$TARGET" >/dev/null 2>&1
+fi
 
 "$AUTOMATION/$SELECTED"

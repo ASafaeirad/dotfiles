@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+if [[ "$1" == "-h" ]]; then
+  echo "Usage: typetext [-d MS] <text>..."
+  echo "       <command> | typetext [-d MS] -"
+  echo
+  echo "Types text into the focused window, using the backend that matches the"
+  echo "session: wtype on Wayland, xdotool on X11."
+  echo
+  echo "-d MS  wait MS milliseconds before typing (default 150). Gives focus"
+  echo "       time to return to the window that was focused before a menu or"
+  echo "       launcher closed, otherwise the keystrokes go nowhere."
+  exit 0
+fi
+
+delay=150
+if [[ "$1" == "-d" ]]; then
+  [[ -n "$2" ]] || { echo "typetext: -d needs a value in milliseconds" >&2; exit 1; }
+  delay="$2"
+  shift 2
+fi
+
+(( $# )) || { echo "typetext: nothing to type" >&2; exit 1; }
+
+if [[ "$1" == "-" ]]; then
+  text=$(cat)
+else
+  text="$*"
+fi
+
+[[ -n "$text" ]] || exit 0
+
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  if ! command -v wtype >/dev/null 2>&1; then
+    echo "typetext: wtype is not installed (required on Wayland)" >&2
+    exit 1
+  fi
+  printf '%s' "$text" | wtype -d 2 -s "$delay" -
+elif [[ -n "${DISPLAY:-}" ]]; then
+  if ! command -v xdotool >/dev/null 2>&1; then
+    echo "typetext: xdotool is not installed (required on X11)" >&2
+    exit 1
+  fi
+  sleep "$(printf '%d.%03d' $((delay / 1000)) $((delay % 1000)))"
+  xdotool type --delay 2 "$text"
+else
+  echo "typetext: no Wayland or X11 display to type into" >&2
+  exit 1
+fi
