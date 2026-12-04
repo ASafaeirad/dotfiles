@@ -22,8 +22,11 @@ hl.bind(mainMod .. " + CTRL + SHIFT + k", hl.dsp.window.resize({ x = 0, y = -50,
 hl.bind(mainMod .. " + CTRL + SHIFT + j", hl.dsp.window.resize({ x = 0, y = 50, relative = true }))
 hl.bind(mainMod .. " + CTRL + SHIFT + c", hl.dsp.window.center())
 
-hl.bind(mainMod .. " + f", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
-hl.bind(mainMod .. " + SHIFT + f", hl.dsp.window.fullscreen({ mode = "maximized" }))
+-- Wrapped: Hyprland restores a floating window's pre-fullscreen rect from a
+-- stale global coordinate when the monitor layout has moved since, dropping
+-- flyterm off the bottom edge. The script re-centers anything that lands there.
+hl.bind(mainMod .. " + f", hl.dsp.exec_cmd("~/.config/hypr/scripts/fullscreen-or-recenter fullscreen"))
+hl.bind(mainMod .. " + SHIFT + f", hl.dsp.exec_cmd("~/.config/hypr/scripts/fullscreen-or-recenter maximized"))
 hl.bind(mainMod .. " + CTRL + SHIFT + f", hl.dsp.window.fullscreen_state({ internal = 0, client = 2 }))
 hl.bind(mainMod .. " + Space", hl.dsp.layout("orientationnext")) -- rotate master orientation
 
@@ -66,6 +69,7 @@ hl.bind(mainMod .. " + n", hl.dsp.exec_cmd("~/.config/hypr/scripts/toggle-notion
 hl.bind(mainMod .. " + ALT + g", hl.dsp.exec_cmd("qs -c skill ipc call overlay toggle"))
 hl.bind(mainMod .. " + ALT + k", hl.dsp.exec_cmd("qs -c skill ipc call keyDisplay toggle"))
 hl.bind(mainMod .. " + ALT + z", hl.dsp.exec_cmd("qs -c skill ipc call screenZoom toggle"))
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -c skill ipc call processExplorer toggle"))
 hl.bind(mainMod .. " + SHIFT + t", hl.dsp.exec_cmd("flyterm"))
 
 hl.bind(mainMod .. " + SHIFT + Space", hl.dsp.exec_cmd("qs -c skill ipc call search toggle"))
