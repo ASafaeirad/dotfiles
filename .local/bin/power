@@ -9,16 +9,18 @@
 set -uo pipefail
 
 MONITOR="eDP-1"
-RESOLUTION="2560x1600"
-POSITION="0x0"
-SCALE="1"
 
 # Where the panel's mode is *declared*. A runtime-only refresh change does not survive a
 # Hyprland config reload, and every shell-side override write triggers one, so this script
 # edits the declaration rather than only evaluating it. vrr is deliberately not set here:
 # general.lua (misc.vrr) and this file own it, and forcing it from the power policy is what
 # made VRR flap depending on which ran last.
-MONITORS_LUA="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/quickshell/monitors.lua"
+#
+# The declaration lives in the *active screen profile*, one file per connected external
+# monitor plus single.lua for the panel alone -- not in a single monitors.lua. Pointing at a
+# file that does not exist is what made this script fall back to synthesizing a declaration
+# of its own and evaluating it, which switched a deliberately disabled panel back on.
+MONITORS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/quickshell/monitors"
 
 AC_PROFILE="balanced"
 AC_REFRESH="240"
@@ -72,6 +74,54 @@ on_ac() {
 
 current_profile() { powerprofilesctl get 2>/dev/null; }
 
+# active | disabled | missing | "" (no reachable compositor). A screen profile may turn the
+# panel off to run on an external monitor alone; the power policy has no business overriding
+# that, so everything panel-related below is gated on this.
+panel_state() {
+  hyprctl monitors all -j 2>/dev/null | jq -r --arg m "$MONITOR" '
+    [ .[] | select(.name == $m) ]
+      | if length == 0 then "missing"
+        elif (.[0].disabled == true) then "disabled"
+        else "active" end' 2>/dev/null
+}
+
+panel_desc() {
+  hyprctl monitors all -j 2>/dev/null \
+    | jq -r --arg m "$MONITOR" 'first(.[] | select(.name == $m) | .description // "") // ""' 2>/dev/null
+}
+
+# Must match wanted_profile()/slug() in .config/hypr/monitors.lua: the profile is named after
+# the first connected external monitor's EDID description, or "single" for the panel alone.
+profile_slug() {
+  local desc
+  desc=$(hyprctl monitors all -j 2>/dev/null | jq -r '
+    [ .[] | select((.name | test("^(eDP|LVDS|DSI)-") | not)
+                   and (.name | test("^FALLBACK") | not)) ]
+      | if length == 0 then ""
+        else (.[0] | if (.description // "") != "" then .description else .name end) end' 2>/dev/null)
+  if [[ -z "$desc" ]]; then
+    echo "single"
+    return
+  fi
+  printf '%s' "$desc" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//'
+}
+
+monitors_lua() { echo "$MONITORS_DIR/$(profile_slug).lua"; }
+
+ere_escape() { printf '%s' "$1" | sed -E 's@[][\\.^$*+?(){}|/]@\\&@g'; }
+
+# The outputs that name the panel: the connector, plus `desc:<EDID description>`, which is how
+# the Displays settings app writes it so a layout follows the monitor across ports.
+output_pattern() {
+  local desc
+  desc=$(panel_desc)
+  if [[ -n "$desc" ]]; then
+    printf '%s|desc:%s' "$MONITOR" "$(ere_escape "$desc")"
+  else
+    printf '%s' "$MONITOR"
+  fi
+}
+
 current_refresh() {
   hyprctl monitors -j 2>/dev/null \
     | jq -r --arg m "$MONITOR" '.[] | select(.name==$m) | .refreshRate // empty' 2>/dev/null \
@@ -90,34 +140,60 @@ set_profile() {
   return 0
 }
 
-# The hl.monitor() line declaring $MONITOR, as it currently stands in $MONITORS_LUA.
+# The hl.monitor() line declaring $MONITOR, as it currently stands in the active profile.
 monitor_line() {
-  grep -E "^[[:space:]]*hl\.monitor\(.*output[[:space:]]*=[[:space:]]*\"$MONITOR\"" \
-    "$MONITORS_LUA" 2>/dev/null | tail -1
+  grep -E "^[[:space:]]*hl\.monitor\(.*output[[:space:]]*=[[:space:]]*\"($(output_pattern))\"" \
+    "$1" 2>/dev/null | tail -1
 }
 
 # The refresh rate that line asks for, so a stale declaration can be spotted even when the
 # live mode already matches -- a stale declaration is precisely what the next reload restores.
 declared_refresh() {
-  monitor_line | sed -nE 's/.*mode[[:space:]]*=[[:space:]]*"[0-9]+x[0-9]+@([0-9]+).*/\1/p'
+  monitor_line "$1" | sed -nE 's/.*mode[[:space:]]*=[[:space:]]*"[0-9]+x[0-9]+@([0-9]+).*/\1/p'
+}
+
+# A declaration rebuilt from the panel's *live* geometry, for the case where the active profile
+# declares no mode for it. Reading position and scale back rather than assuming them keeps a
+# runtime-only fallback from stomping the layout the Displays settings app chose.
+live_decl() {
+  hyprctl monitors -j 2>/dev/null | jq -r --arg m "$MONITOR" --arg rr "$1" '
+    first(.[] | select(.name == $m)
+      | "hl.monitor({ output = \"\($m)\", mode = \"\(.width)x\(.height)@\($rr).00\", position = \"\(.x)x\(.y)\", scale = \(.scale) })")' 2>/dev/null
 }
 
 set_refresh() {
-  local want="$1" line
+  local want="$1" line file pattern
+
+  # Never touch an output the active screen profile turned off: evaluating a mode for it is
+  # precisely what used to re-enable a disabled eDP-1 on every AC plug and unplug. Callers
+  # already gate on this; the guard is repeated here so no future caller can lose it.
+  if [[ "$(panel_state)" != "active" ]]; then
+    return 0
+  fi
+
+  file="$(monitors_lua)"
+  pattern="$(output_pattern)"
 
   # Rewrite the declaration first, and do it even when the live mode is already correct:
   # leaving it stale is what let a config reload silently drop back to the declared rate.
   # Only the refresh component is touched, so the resolution, position, scale and vrr the
   # Displays settings app wrote are preserved.
-  if [[ -w "$MONITORS_LUA" ]] && [[ -n "$(monitor_line)" ]]; then
-    if [[ "$(declared_refresh)" != "$want" ]]; then
-      sed -i -E "/output[[:space:]]*=[[:space:]]*\"$MONITOR\"/ s/(mode[[:space:]]*=[[:space:]]*\"[0-9]+x[0-9]+)@[0-9.]+\"/\1@${want}.00\"/" \
-        "$MONITORS_LUA"
+  # Gate on a declared *mode*, not merely on a declaration: the profile that runs on an
+  # external monitor alone declares the panel as `disabled = true` and nothing else, and there
+  # is no refresh component in that to rewrite.
+  if [[ -w "$file" ]] && [[ -n "$(declared_refresh "$file")" ]]; then
+    if [[ "$(declared_refresh "$file")" != "$want" ]]; then
+      sed -i -E "/output[[:space:]]*=[[:space:]]*\"($pattern)\"/ s/(mode[[:space:]]*=[[:space:]]*\"[0-9]+x[0-9]+)@[0-9.]+\"/\1@${want}.00\"/" \
+        "$file"
     fi
-    line="$(monitor_line)"
+    line="$(monitor_line "$file")"
   else
-    echo "power: no $MONITOR declaration in $MONITORS_LUA; applying ${want}Hz at runtime only" >&2
-    line="hl.monitor({ output = \"$MONITOR\", mode = \"$RESOLUTION@${want}.00\", position = \"$POSITION\", scale = $SCALE })"
+    echo "power: no $MONITOR mode declared in $file; applying ${want}Hz at runtime only" >&2
+    line="$(live_decl "$want")"
+    if [[ -z "$line" ]]; then
+      echo "power: cannot read $MONITOR geometry from Hyprland; refresh rate unchanged" >&2
+      return 1
+    fi
   fi
 
   [[ "$(current_refresh)" == "$want" ]] && return 0
@@ -139,20 +215,37 @@ set_refresh() {
 }
 
 apply() {
-  local label="$1" profile="$2" refresh="$3" changed=0
+  local label="$1" profile="$2" refresh="$3" changed=0 panel detail
+
+  # Read once: everything panel-related has to agree on one answer, and the panel could in
+  # principle be toggled mid-run.
+  panel="$(panel_state)"
 
   [[ "$(current_profile)" != "$profile" ]] && changed=1
-  [[ "$(current_refresh)" != "$refresh" ]] && changed=1
+  [[ "$panel" == "active" ]] && [[ "$(current_refresh)" != "$refresh" ]] && changed=1
 
   set_profile "$profile"
-  set_refresh "$refresh"
+
+  # Refresh rate is a property of a panel that is on. When a screen profile has eDP-1 disabled
+  # (external monitor only), that profile owns the decision and the power policy stays out of
+  # it -- it neither evaluates a mode nor rewrites the declaration.
+  if [[ "$panel" == "active" ]]; then
+    set_refresh "$refresh"
+    detail="$profile · ${refresh}Hz"
+  else
+    detail="$profile · $MONITOR off"
+  fi
 
   if (( changed )); then
-    notify-send "Power: $label" "$profile · ${refresh}Hz" \
+    notify-send "Power: $label" "$detail" \
       -a "power" -h "string:x-canonical-private-synchronous:power-policy" 2>/dev/null
   fi
 
-  echo "$label: $(current_profile) · $(current_refresh)Hz"
+  if [[ "$panel" == "active" ]]; then
+    echo "$label: $(current_profile) · $(current_refresh)Hz"
+  else
+    echo "$label: $(current_profile) · $MONITOR ${panel:-unreachable}, refresh rate left alone"
+  fi
 }
 
 # User-selected mode, as opposed to raw source-following policy. The shell's power-profile
@@ -194,14 +287,20 @@ mode() {
 }
 
 status() {
-  local src dgpu
+  local src dgpu panel
   src=$(on_ac && echo "AC" || echo "battery")
+  panel="$(panel_state)"
   dgpu=$(cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status 2>/dev/null)
   echo "source:   $src"
   echo "profile:  $(current_profile)"
   echo "platform: $(cat /sys/firmware/acpi/platform_profile 2>/dev/null)"
   echo "epp:      $(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
-  echo "refresh:  $(current_refresh)Hz"
+  if [[ "$panel" == "active" ]]; then
+    echo "refresh:  $(current_refresh)Hz"
+  else
+    echo "refresh:  n/a ($MONITOR ${panel:-unreachable})"
+  fi
+  echo "screens:  $(monitors_lua)"
   echo "dgpu:     ${dgpu:-unknown}"
   battery 2>/dev/null | sed 's/^/battery:  /' || true
 }
