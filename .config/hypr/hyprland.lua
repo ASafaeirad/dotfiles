@@ -7,9 +7,7 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
-
--- Kept as a literal `~`: the quickshell scripts consuming it do `eval echo`.
-hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", "~/.local/state/quickshell/.venv")
+hl.env("SKILL_SHELL_VIRTUAL_ENV", "~/.local/state/quickshell/.venv")
 
 require("plugins")
 require("general")
