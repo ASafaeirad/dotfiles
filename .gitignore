@@ -38,6 +38,7 @@
 .config/emacs/*
 !.config/emacs/init.el
 !.config/env
+!.config/environment.d/
 !.config/flameshot/
 !.config/flashfocus/
 !.config/fontconfig/

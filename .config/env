@@ -1,5 +1,10 @@
 #!/bin/sh
 
+# NOTE: this file is sourced from ~/.config/zsh/.zprofile, i.e. LOGIN shells only.
+# The systemd user manager starts earlier (PAM) and sees none of it, so units and
+# dbus-activated apps need the same vars declared in
+# ~/.config/environment.d/10-xdg.conf. Keep the two in sync.
+
 export VISUAL=/usr/bin/nvim
 export EDITOR=/usr/bin/nvim
 export SUDOEDITOR=$EDITOR
@@ -14,8 +19,6 @@ export BG_COLOR="#3C3F4A"
 export BOOKS="$HOME/books"
 export BOOK="$BOOKS/progit.epub"
 
-
-# ~/ Clean-up:
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
