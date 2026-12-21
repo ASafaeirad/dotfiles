@@ -59,6 +59,7 @@
 !.config/herdr/config.toml
 !.config/hyper
 !.config/hypr
+.config/hypr/gpu-*
 .config/hypr/.vscode/
 .config/hypr/quickshell/overrides.lua
 .config/hyper/.hyper_plugins
@@ -139,6 +140,8 @@
 .local/bin/ddiamond
 .local/bin/applications/
 .local/bin/automations/
+.local/bin/unity
+.local/bin/agentbox
 !.local/share/
 .local/share/*
 !.local/share/conky/

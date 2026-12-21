@@ -143,3 +143,4 @@ eval $(dircolors "$XDG_CONFIG_HOME"/dircolors)
 if [[ -f "${XDG_DATA_HOME}/vite-plus/env" ]]; then
   . "${XDG_DATA_HOME}/vite-plus/env"
 fi
+
