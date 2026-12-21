@@ -77,7 +77,6 @@ export CHECKPOINT_DISABLE=1 # stop HashiCorp tools recreating ~/.terraform.d/che
 export FZF_DEFAULT_OPTS="--layout=reverse --height 40%"
 export FZF_DEFAULT_COMMAND="fd --type f --hidden"
 export MOZ_USE_XINPUT2="1" # Mozilla smooth scrolling/touchpads.
-export OLLAMA_HOST=0.0.0.0:4080
 export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
 
 # AI
@@ -86,6 +85,8 @@ export COPILOT_HOME="${XDG_CONFIG_HOME}/copilot"
 export T3CODE_HOME="${XDG_DATA_HOME}/t3"
 export PI_CODING_AGENT_DIR="${XDG_CONFIG_HOME}/pi"
 export CODEX_HOME="${XDG_CONFIG_HOME}"/codex
+export OLLAMA_HOST=0.0.0.0:4080
+export OLLAMA_MODELS="${XDG_DATA_HOME}/ollama/models" 
 
 # Bun
 export BUN_INSTALL="$HOME/.local/bin/applications/bun" 
