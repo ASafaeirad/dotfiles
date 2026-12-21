@@ -5,11 +5,8 @@ source "$SCRIPT_DIR/_menu"
 
 LIST=(
   ASafaeirad
-  Alitabot
-  Blackhole
   NotionIcons
   NotionAutomation
-  NixSkill
   Dotfiles
   Config
   CV
@@ -22,15 +19,13 @@ LIST=(
   Toolbox
   NextJS
   "You dont know HTML"
-  Axios
   "VSCode theme"
   "GitHub Bot"
   "npm-check-last-publish"
-  Incubate
   skill-shell
-  Edit
   skills
-  today
+  unearthed
+  Edit
 )
 
 SELECTED=$(print_list "${LIST[@]}" | _dmenu -i -p "GitHub")
@@ -41,12 +36,6 @@ case "$SELECTED" in
     ;;
   ASafaeirad)
     xdg-open "https://github.com/ASafaeirad/"
-    ;;
-  Alitabot)
-    xdg-open "https://github.com/fullstacksjs/alita-bot"
-    ;;
-  Blackhole)
-    xdg-open "https://github.com/ASafaeirad/blackhole"
     ;;
   NotionIcons)
     xdg-open "https://github.com/ASafaeirad/notion-icons"
@@ -90,9 +79,6 @@ case "$SELECTED" in
   "You dont know HTML")
     xdg-open "https://github.com/fullstacksjs/you-dont-know-html"
     ;;
-  "Axios")
-    xdg-open "https://github.com/axios/axios"
-    ;;
   "VSCode theme")
     xdg-open "https://github.com/fullstacksjs/vscode-theme/"
     ;;
@@ -101,9 +87,6 @@ case "$SELECTED" in
     ;;
   "npm-check-last-publish")
     xdg-open "https://github.com/fullstacksjs/npm-check-last-publish"
-    ;;
-  "Incubate")
-    xdg-open "https://github.com/ASafaeirad/incubate"
     ;;
   "skill-shell")
     xdg-open "https://github.com/ASafaeirad/skill-shell"
@@ -114,7 +97,7 @@ case "$SELECTED" in
   "skills")
     xdg-open "https://github.com/ASafaeirad/skills"
     ;;
-  "today")
-    xdg-open "https://github.com/ASafaeirad/today"
+  "unearthed")
+    xdg-open "https://github.com/ASafaeirad/unearthed"
     ;;
 esac
