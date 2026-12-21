@@ -32,6 +32,7 @@ x-scheme-handler/antigravity=antigravity.desktop
 x-scheme-handler/ton=org.telegram.desktop.desktop
 x-scheme-handler/notion-agents=notion.desktop
 x-scheme-handler/stremio=stremio-enhanced.desktop
+x-scheme-handler/unityhub=unityhub.desktop
 
 [Added Associations]
 image/jpeg=feh.desktop;viewnior.desktop;
