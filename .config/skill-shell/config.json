@@ -81,7 +81,7 @@
         "critical": 10,
         "full": 100,
         "low": 20,
-        "powerMode": "auto",
+        "powerMode": "performance",
         "suspend": 5
     },
     "conflictKiller": {
@@ -214,48 +214,14 @@
             "showVolume": true
         },
         "quickToggles": {
-            "android": {
-                "columns": 4,
-                "toggles": [
-                    {
-                        "size": 2,
-                        "type": "network"
-                    },
-                    {
-                        "size": 2,
-                        "type": "bluetooth"
-                    },
-                    {
-                        "size": 2,
-                        "type": "powerProfile"
-                    },
-                    {
-                        "size": 1,
-                        "type": "mic"
-                    },
-                    {
-                        "size": 1,
-                        "type": "camera"
-                    },
-                    {
-                        "size": 2,
-                        "type": "nightLight"
-                    },
-                    {
-                        "size": 1,
-                        "type": "notifications"
-                    },
-                    {
-                        "size": 1,
-                        "type": "idleInhibitor"
-                    },
-                    {
-                        "size": 1,
-                        "type": "gameMode"
-                    }
-                ]
-            },
-            "style": "android"
+            "tiles": [
+                "network",
+                "bluetooth",
+                "nightLight",
+                "idleInhibitor",
+                "camera",
+                "gameMode"
+            ]
         }
     },
     "sounds": {
