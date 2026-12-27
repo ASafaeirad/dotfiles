@@ -24,6 +24,7 @@ LIST=(
   "npm-check-last-publish"
   skill-shell
   skills
+  scissors
   unearthed
   Edit
 )
@@ -96,6 +97,9 @@ case "$SELECTED" in
     ;;
   "skills")
     xdg-open "https://github.com/ASafaeirad/skills"
+    ;;
+  "scissors")
+    xdg-open "https://github.com/ASafaeirad/scissors"
     ;;
   "unearthed")
     xdg-open "https://github.com/ASafaeirad/unearthed"
