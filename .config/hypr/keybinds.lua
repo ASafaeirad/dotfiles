@@ -66,6 +66,7 @@ hl.bind(mainMod .. " + F9", hl.dsp.exec_cmd("telegram-desktop"))
 hl.bind(mainMod .. " + n", hl.dsp.exec_cmd("~/.config/hypr/scripts/toggle-notion"))
 
 -- ---- Shell (quickshell) ----
+hl.bind(mainMod .. " + a", hl.dsp.exec_cmd("qs -c skill ipc call agents toggle"))
 hl.bind(mainMod .. " + ALT + g", hl.dsp.exec_cmd("qs -c skill ipc call overlay toggle"))
 hl.bind(mainMod .. " + ALT + k", hl.dsp.exec_cmd("qs -c skill ipc call keyDisplay toggle"))
 hl.bind(mainMod .. " + ALT + z", hl.dsp.exec_cmd("qs -c skill ipc call screenZoom toggle"))
