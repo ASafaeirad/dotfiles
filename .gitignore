@@ -128,8 +128,10 @@
 !.local/
 .local/*
 !.local/bin/
+.local/bin/agentctl
 .local/bin/agy
 .local/bin/codex
+.local/bin/desk
 .local/bin/rtk
 .local/bin/ddimonds
 .local/bin/cursor
